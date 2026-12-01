@@ -1,0 +1,16 @@
+name: DisasterCloud CI
+on:
+  push:
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: cd backend && npm ci && npm run typecheck && npm run lint && npm test
+      - run: cd frontend && npm ci && npm run typecheck && npm run lint && npm run build
+      - run: docker build -t disastercloud-backend ./backend
+      - run: docker build -t disastercloud-ai ./ai-service

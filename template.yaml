@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: DisasterCloud AWS readiness template — not deployed
+Parameters:
+  MongoUri:
+    Type: AWS::SSM::Parameter::Value<String>
+  CorsOrigin:
+    Type: String
+    Default: http://localhost:5173
+Resources:
+  DisasterCloudApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+  PrivateUploadBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  AlertTopic:
+    Type: AWS::SNS::Topic
+  AlertQueue:
+    Type: AWS::SQS::Queue
+  AlertDeadLetterQueue:
+    Type: AWS::SQS::Queue
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref PrivateUploadBucket
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertTopic.TopicName
+        - SQSPollerPolicy:
+            QueueName: !GetAtt AlertQueue.QueueName
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DisasterCloudApi
+            Path: /{proxy+}
+            Method: ANY
